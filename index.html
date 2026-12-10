@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terminal Kişisel Kart</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg-outer: #070b12;
+      --bg-terminal: rgba(13, 17, 23, 0.94);
+      --bg-titlebar: #161b22;
+      --border-color: rgba(56, 189, 248, 0.25);
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.14);
+      --accent-secondary: #38bdf8;
+      --text-main: #e6edf3;
+      --text-muted: #8b949e;
+      --glow: 0 0 32px rgba(34, 197, 94, 0.14);
+    }
+
+    [data-theme="cyber"] {
+      --bg-outer: #080714;
+      --bg-terminal: rgba(15, 13, 28, 0.94);
+      --bg-titlebar: #191630;
+      --border-color: rgba(34, 211, 238, 0.3);
+      --accent: #22d3ee;
+      --accent-soft: rgba(34, 211, 238, 0.14);
+      --accent-secondary: #f472b6;
+      --text-main: #f0f9ff;
+      --text-muted: #94a3b8;
+      --glow: 0 0 36px rgba(34, 211, 238, 0.16);
+    }
+
+    [data-theme="dracula"] {
+      --bg-outer: #151621;
+      --bg-terminal: rgba(40, 42, 54, 0.95);
+      --bg-titlebar: #21222c;
+      --border-color: rgba(189, 147, 249, 0.3);
+      --accent: #bd93f9;
+      --accent-soft: rgba(189, 147, 249, 0.16);
+      --accent-secondary: #50fa7b;
+      --text-main: #f8f8f2;
+      --text-muted: #9ca3af;
+      --glow: 0 0 34px rgba(189, 147, 249, 0.16);
+    }
+
+    [data-theme="amber"] {
+      --bg-outer: #120d05;
+      --bg-terminal: rgba(24, 18, 9, 0.95);
+      --bg-titlebar: #241b0d;
+      --border-color: rgba(245, 158, 11, 0.3);
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.15);
+      --accent-secondary: #fde68a;
+      --text-main: #fef3c7;
+      --text-muted: #b49a6c;
+      --glow: 0 0 34px rgba(245, 158, 11, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-outer);
+      background-image:
+        radial-gradient(circle at 20% 20%, var(--accent-soft), transparent 40%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+      color: var(--text-main);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .terminal-shell {
+      background: var(--bg-terminal);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--glow), 0 24px 60px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(12px);
+    }
+
+    .titlebar {
+      background: var(--bg-titlebar);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .accent-text {
+      color: var(--accent);
+    }
+
+    .secondary-text {
+      color: var(--accent-secondary);
+    }
+
+    .muted-text {
+      color: var(--text-muted);
+    }
+
+    .chip-btn {
+      background: var(--accent-soft);
+      border: 1px solid var(--border-color);
+      color: var(--accent);
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .chip-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    .terminal-scroll::-webkit-scrollbar {
+      width: 7px;
+    }
+
+    .terminal-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .terminal-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 9999px;
+    }
+
+    .cursor-blink {
+      display: inline-block;
+      width: 8px;
+      height: 1.1em;
+      background: var(--accent);
+      vertical-align: middle;
+      animation: blink 1s steps(1) infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .output-entry {
+      animation: fadeSlide 0.18s ease-out;
+    }
+
+    @keyframes shakeGlitch {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-4px) skewX(-1deg); }
+      40% { transform: translateX(4px) skewX(1deg); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+
+    .glitch-shake {
+      animation: shakeGlitch 0.35s ease-in-out;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-3 sm:p-6">
+  <main id="main-container" class="w-full max-w-4xl transition-all duration-300">
+    <section id="terminal-shell" class="terminal-shell relative rounded-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <canvas id="matrix-canvas" class="pointer-events-none absolute inset-0 hidden z-20 rounded-2xl opacity-80"></canvas>
+      <!-- Title Bar -->
+      <header class="titlebar px-4 py-3 flex flex-wrap items-center justify-between gap-2 relative z-30">
+        <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-1.5">
+            <button id="dot-close" type="button" aria-label="Kapatma Sürprizi" class="w-3 h-3 rounded-full bg-rose-500/90 hover:scale-125 transition cursor-pointer"></button>
+            <button id="dot-min" type="button" aria-label="Küçült" class="w-3 h-3 rounded-full bg-amber-400/90 hover:scale-125 transition cursor-pointer"></button>
+            <button id="dot-max" type="button" aria-label="Genişlet" class="w-3 h-3 rounded-full bg-emerald-500/90 hover:scale-125 transition cursor-pointer"></button>
+          </div>
+          <button id="window-title" type="button" class="text-xs sm:text-sm muted-text hover:text-white truncate cursor-pointer transition" title="Gizli dosyaları kontrol et">
+            cemalbakisaray@kart: ~/profil
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-1 bg-black/25 rounded-lg p-1 border border-white/10" role="group" aria-label="Tema Seçimi">
+            <button type="button" data-set-theme="matrix" class="theme-btn px-2 py-1 text-[11px] rounded font-medium transition" title="Matrix Yeşili">Matrix</button>
+            <button type="button" data-set-theme="cyber" class="theme-btn px-2 py-1 text-[11px] rounded font-medium transition" title="Cyberpunk">Cyber</button>
+            <button type="button" data-set-theme="dracula" class="theme-btn px-2 py-1 text-[11px] rounded font-medium transition" title="Dracula">Dracula</button>
+            <button type="button" data-set-theme="amber" class="theme-btn px-2 py-1 text-[11px] rounded font-medium transition" title="Retro Amber">Amber</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Quick Command Bar -->
+      <nav id="quick-nav" class="px-4 py-2.5 border-b border-white/10 bg-black/20 flex items-center gap-2 overflow-x-auto" aria-label="Hızlı Komutlar">
+        <span class="text-[11px] muted-text shrink-0">Komutlar:</span>
+        <button type="button" data-cmd="neofetch" class="chip-btn px-2.5 py-1 rounded-md text-xs shrink-0 cursor-pointer">neofetch</button>
+        <button type="button" data-cmd="whoami" class="chip-btn px-2.5 py-1 rounded-md text-xs shrink-0 cursor-pointer">whoami</button>
+        <button type="button" data-cmd="skills" class="chip-btn px-2.5 py-1 rounded-md text-xs shrink-0 cursor-pointer">skills</button>
+        <button type="button" data-cmd="projects" class="chip-btn px-2.5 py-1 rounded-md text-xs shrink-0 cursor-pointer">projects</button>
+        <button type="button" data-cmd="contact" class="chip-btn px-2.5 py-1 rounded-md text-xs shrink-0 cursor-pointer">contact</button>
+        <button type="button" data-cmd="photo" class="chip-btn px-2.5 py-1 rounded-md text-xs shrink-0 cursor-pointer">photo</button>
+        <button type="button" data-cmd="help" class="chip-btn px-2.5 py-1 rounded-md text-xs shrink-0 cursor-pointer">help</button>
+        <button type="button" data-cmd="clear" class="chip-btn px-2.5 py-1 rounded-md text-xs shrink-0 cursor-pointer">clear</button>
+      </nav>
+
+      <!-- Terminal Body -->
+      <div id="terminal-output" class="terminal-scroll flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 text-xs sm:text-sm leading-relaxed">
+      </div>
+
+      <!-- Command Input -->
+      <form id="terminal-form" class="px-4 sm:px-6 py-3 border-t border-white/10 bg-black/30 flex items-center gap-2">
+        <label for="cmd-input" id="prompt-label" class="accent-text font-semibold shrink-0 text-xs sm:text-sm">
+          ziyaretci@cemalbakisaray:~$
+        </label>
+        <input
+          id="cmd-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Bir komut yazın (ör. help, whoami, projects)..."
+          class="w-full bg-transparent outline-none text-xs sm:text-sm text-inherit placeholder:text-slate-500"
+        />
+        <button type="submit" class="chip-btn px-3 py-1 rounded-md text-xs font-medium shrink-0 cursor-pointer">
+          Çalıştır
+        </button>
+      </form>
+    </section>
+
+    <p id="bottom-hint" class="text-center text-[11px] muted-text mt-3 cursor-pointer hover:text-white transition select-none">
+      İpucu: Yukarı/Aşağı ok tuşlarıyla komut geçmişine, <code class="accent-text">Tab</code> ile otomatik tamamlamaya ulaşabilirsiniz. (Sürpriz için tıkla!)
+    </p>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl terminal-shell text-xs sm:text-sm accent-text">
+  </div>
+
+  <script>
+    const DEFAULT_PROFILE = {
+      name: "Cemal Baki Saray",
+      handle: "cemalbakisaray",
+      role: "Sinopta okuyan giresunlu",
+      location: "Ordu/Giresun/Sinop",
+      status: "Tatlı yapmaya hazır",
+      bio: "10946907714",
+      photoSrc: "images/photo.jpg",
+      photoCaption: "Kişisel Fotoğraf",
+      mysteryPhotoSrc: "images/mystery_photo.jpg",
+      instagram: "https://www.instagram.com/bakicss?knvt=MWh5ZnFja2Nub3NvOA==",
+      tiktok: "https://www.tiktok.com/@bakicmlly?_r=1&_t=ZS-9C6j10a06Wl",
+      skills: [
+        { name: "HTML5 & CSS3", level: 92 },
+        { name: "JavaScript (ES6+)", level: 85 },
+        { name: "Tailwind CSS", level: 88 },
+        { name: "React / Next.js", level: 78 },
+        { name: "Git & VS Code", level: 90 }
+      ],
+      projects: [
+        {
+          title: "[Proje Adı 1]",
+          stack: "HTML · Tailwind · JS",
+          desc: "Projenin ne işe yaradığını anlatan 1-2 cümlelik kısa açıklama.",
+          url: "https://github.com/kullanici"
+        },
+        {
+          title: "[Proje Adı 2]",
+          stack: "React · API",
+          desc: "Çözdüğü problemi veya öne çıkan özelliğini özetleyen açıklama.",
+          url: "https://github.com/kullanici"
+        },
+        {
+          title: "[Proje Adı 3]",
+          stack: "Node.js · CLI",
+          desc: "Geliştirdiğiniz araç veya açık kaynak katkı hakkında kısa bilgi.",
+          url: "https://github.com/kullanici"
+        }
+      ]
+    };
+
+    let profile = loadProfile();
+    let commandHistory = [];
+    let historyIndex = -1;
+    let currentTheme = "matrix";
+
+    const outputEl = document.getElementById("terminal-output");
+    const formEl = document.getElementById("terminal-form");
+    const inputEl = document.getElementById("cmd-input");
+    const windowTitleEl = document.getElementById("window-title");
+    const promptLabelEl = document.getElementById("prompt-label");
+    const toastEl = document.getElementById("toast");
+
+    const AVAILABLE_COMMANDS = ["help", "neofetch", "whoami", "skills", "projects", "contact", "photo", "theme", "clear"];
+
+    function loadProfile() {
+      try {
+        const saved = localStorage.getItem("terminal_card_profile_v7");
+        if (saved) {
+          return { ...DEFAULT_PROFILE, ...JSON.parse(saved) };
+        }
+      } catch (e) {}
+      return { ...DEFAULT_PROFILE };
+    }
+
+    function saveProfile(data) {
+      try {
+        localStorage.setItem("terminal_card_profile_v7", JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      clearTimeout(toastEl._timer);
+      toastEl._timer = setTimeout(() => {
+        toastEl.classList.add("hidden");
+      }, 2400);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast("Panoya kopyalandı: " + text);
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Panoya kopyalandı: " + text);
+      } catch (e) {
+        showToast("Kopyalama başarısız oldu.");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function setTheme(theme) {
+      currentTheme = theme;
+      document.documentElement.style.removeProperty("--accent");
+      if (theme === "matrix") {
+        document.documentElement.removeAttribute("data-theme");
+      } else {
+        document.documentElement.setAttribute("data-theme", theme);
+      }
+      document.querySelectorAll(".theme-btn").forEach((btn) => {
+        const active = btn.dataset.setTheme === theme;
+        btn.style.background = active ? "var(--accent-soft)" : "transparent";
+        btn.style.color = active ? "var(--accent)" : "var(--text-muted)";
+      });
+    }
+
+    function updatePromptLabels() {
+      const h = escapeHtml(profile.handle || "kullanici");
+      windowTitleEl.textContent = `${h}@kart: ~/profil`;
+      promptLabelEl.textContent = `ziyaretci@${h}:~$`;
+    }
+
+    function appendBlock(commandText, htmlContent) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "output-entry space-y-2";
+
+      if (commandText !== null) {
+        const cmdLine = document.createElement("div");
+        cmdLine.className = "flex items-center gap-2";
+        cmdLine.innerHTML = `
+          <span class="accent-text font-semibold">ziyaretci@${escapeHtml(profile.handle || "kullanici")}:~$</span>
+          <span>${escapeHtml(commandText)}</span>
+        `;
+        wrapper.appendChild(cmdLine);
+      }
+
+      const body = document.createElement("div");
+      body.className = "pl-0 sm:pl-3 border-l-0 sm:border-l border-white/10";
+      body.innerHTML = htmlContent;
+      wrapper.appendChild(body);
+
+      outputEl.appendChild(wrapper);
+      outputEl.scrollTop = outputEl.scrollHeight;
+    }
+
+    function renderNeofetch() {
+      const ascii = [
+        "   ╭──────────────────╮",
+        "   │  >_  DEV CARD    │",
+        "   │  ══════════════  │",
+        "   │  ● ● ●           │",
+        "   │  $ whoami        │",
+        "   │  $ ls projects/  │",
+        "   ╰──────────────────╯"
+      ].join("\n");
+
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-4 items-center bg-black/25 border border-white/10 rounded-xl p-4">
+          <pre data-easter-ascii title="Tıkla: Matrix Modu" class="accent-text text-[11px] sm:text-xs leading-tight select-none overflow-x-auto cursor-pointer hover:scale-[1.03] transition">${ascii}</pre>
+          <div class="space-y-1.5 text-xs sm:text-sm">
+            <div class="font-bold text-sm sm:text-base secondary-text">${escapeHtml(profile.name)} <span class="muted-text font-normal">@${escapeHtml(profile.handle)}</span></div>
+            <div class="border-b border-white/10 my-1.5"></div>
+            <div><span class="accent-text font-semibold">Rol:</span> ${escapeHtml(profile.role)}</div>
+            <div><span class="accent-text font-semibold">Konum:</span> ${escapeHtml(profile.location)}</div>
+            <div><span class="accent-text font-semibold">Durum:</span> <button type="button" data-easter-status class="inline-flex items-center gap-1.5 hover:underline cursor-pointer"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${escapeHtml(profile.status)}</span></button></div>
+            <div><span class="accent-text font-semibold">Kabuk:</span> zsh / web-terminal v1.0</div>
+            <div class="pt-1.5 flex items-center gap-1.5">
+              <button type="button" data-easter-color="#34d399" aria-label="Yeşil Palet" class="w-4 h-2.5 rounded-sm bg-emerald-400 hover:scale-125 transition cursor-pointer"></button>
+              <button type="button" data-easter-color="#38bdf8" aria-label="Mavi Palet" class="w-4 h-2.5 rounded-sm bg-sky-400 hover:scale-125 transition cursor-pointer"></button>
+              <button type="button" data-easter-color="#c084fc" aria-label="Mor Palet" class="w-4 h-2.5 rounded-sm bg-purple-400 hover:scale-125 transition cursor-pointer"></button>
+              <button type="button" data-easter-color="#fbbf24" aria-label="Sarı Palet" class="w-4 h-2.5 rounded-sm bg-amber-400 hover:scale-125 transition cursor-pointer"></button>
+              <button type="button" data-easter-color="#fb7185" aria-label="Pembe Palet" class="w-4 h-2.5 rounded-sm bg-rose-400 hover:scale-125 transition cursor-pointer"></button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWhoami() {
+      return `
+        <div class="bg-black/20 border border-white/10 rounded-xl p-4 space-y-2">
+          <div class="secondary-text font-semibold">// TC Kimlik</div>
+          <p class="leading-relaxed font-semibold text-base accent-text">${escapeHtml(profile.bio)}</p>
+        </div>
+      `;
+    }
+
+    function renderSkills() {
+      const bars = profile.skills.map((s) => {
+        const blocks = Math.round(s.level / 10);
+        const barStr = "█".repeat(blocks) + "░".repeat(10 - blocks);
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 py-1 border-b border-white/5 last:border-0">
+            <span class="font-medium">${escapeHtml(s.name)}</span>
+            <div class="flex items-center gap-3">
+              <span class="accent-text tracking-tighter">${barStr}</span>
+              <span class="muted-text w-9 text-right">%${s.level}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="bg-black/20 border border-white/10 rounded-xl p-4 space-y-2">
+          <div class="secondary-text font-semibold">// Teknik Yetenekler</div>
+          <div class="space-y-1">${bars}</div>
+        </div>
+      `;
+    }
+
+    function renderProjects() {
+      const cards = profile.projects.map((p, idx) => `
+        <div class="bg-black/30 border border-white/10 rounded-xl p-3.5 hover:border-white/25 transition">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-semibold secondary-text">0${idx + 1}. ${escapeHtml(p.title)}</span>
+            <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="accent-text hover:underline text-xs shrink-0">İncele ↗</a>
+          </div>
+          <div class="text-[11px] muted-text mb-1.5">${escapeHtml(p.stack)}</div>
+          <p class="text-xs leading-relaxed">${escapeHtml(p.desc)}</p>
+        </div>
+      `).join("");
+
+      return `
+        <div class="space-y-2.5">
+          <div class="secondary-text font-semibold">// Seçili Projeler</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${cards}</div>
+        </div>
+      `;
+    }
+
+    function renderContact() {
+      return `
+        <div class="bg-black/20 border border-white/10 rounded-xl p-4 space-y-3">
+          <div class="secondary-text font-semibold">// Sosyal Medya & Bağlantılar</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <a href="${escapeHtml(profile.instagram)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between bg-black/30 border border-white/10 rounded-lg px-3 py-2.5 hover:border-white/30 transition">
+              <div class="truncate">
+                <span class="muted-text text-[11px] block">Instagram</span>
+                <span class="text-xs accent-text truncate block">@bakicss</span>
+              </div>
+              <span class="accent-text text-xs">↗</span>
+            </a>
+            <a href="${escapeHtml(profile.tiktok)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between bg-black/30 border border-white/10 rounded-lg px-3 py-2.5 hover:border-white/30 transition">
+              <div class="truncate">
+                <span class="muted-text text-[11px] block">TikTok</span>
+                <span class="text-xs accent-text truncate block">@bakicmlly</span>
+              </div>
+              <span class="accent-text text-xs">↗</span>
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPhoto() {
+      const src = profile.photoSrc || DEFAULT_PROFILE.photoSrc;
+      const caption = profile.photoCaption || DEFAULT_PROFILE.photoCaption;
+      return `
+        <div class="bg-black/25 border border-white/10 rounded-xl p-4 space-y-3 max-w-xl">
+          <div class="flex items-center justify-between gap-2">
+            <span class="secondary-text font-semibold">// Görsel Önizleme (photo.jpg)</span>
+          </div>
+          <div class="overflow-hidden rounded-lg border border-white/10 bg-black/40 flex justify-center">
+            <img src="${src}" alt="${escapeHtml(caption)}" class="max-w-full max-h-[420px] w-auto h-auto block object-contain rounded-lg" />
+          </div>
+          <div class="flex items-center justify-between text-xs muted-text">
+            <span>${escapeHtml(caption)}</span>
+            <div class="flex items-center gap-3">
+              <button type="button" data-mystery-photo class="text-[11px] opacity-35 hover:opacity-90 muted-text hover:text-white transition cursor-pointer">mysterious photo</button>
+              <span class="accent-text">HD</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMysteryPhoto() {
+      return `
+        <div class="bg-black/25 border border-white/10 rounded-xl p-4 space-y-3 max-w-xl">
+          <div class="flex items-center justify-between gap-2">
+            <span class="secondary-text font-semibold">// Gizli Arşiv (mysterious_photo.jpg)</span>
+            <span class="text-[11px] muted-text">unlocked</span>
+          </div>
+          <div class="overflow-hidden rounded-lg border border-white/10 bg-black/40 flex justify-center">
+            <img src="${profile.mysteryPhotoSrc || DEFAULT_PROFILE.mysteryPhotoSrc}" alt="Mysterious Photo" class="max-w-full max-h-[420px] w-auto h-auto block object-contain rounded-lg" />
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHelp() {
+      return `
+        <div class="bg-black/20 border border-white/10 rounded-xl p-4 space-y-1.5">
+          <div class="secondary-text font-semibold mb-2">// Kullanılabilir Komutlar</div>
+          <div><span class="accent-text inline-block w-24">neofetch</span> <span class="muted-text">Sistem tarzı özet kartını gösterir</span></div>
+          <div><span class="accent-text inline-block w-24">whoami</span> <span class="muted-text">Hakkımda ve kısa biyografiyi açar</span></div>
+          <div><span class="accent-text inline-block w-24">skills</span> <span class="muted-text">Kullandığım teknolojileri listeler</span></div>
+          <div><span class="accent-text inline-block w-24">projects</span> <span class="muted-text">Öne çıkan projeleri gösterir</span></div>
+          <div><span class="accent-text inline-block w-24">contact</span> <span class="muted-text">İletişim ve sosyal medya linklerini verir</span></div>
+          <div><span class="accent-text inline-block w-24">photo</span> <span class="muted-text">Profil/çalışma alanı fotoğrafını gösterir</span></div>
+          <div><span class="accent-text inline-block w-24">theme [ad]</span> <span class="muted-text">Tema değiştirir (matrix, cyber, dracula, amber)</span></div>
+          <div><span class="accent-text inline-block w-24">clear</span> <span class="muted-text">Terminal ekranını temizler</span></div>
+        </div>
+      `;
+    }
+
+    function runCommand(raw) {
+      const trimmed = raw.trim();
+      if (!trimmed) return;
+
+      commandHistory.unshift(trimmed);
+      historyIndex = -1;
+
+      const parts = trimmed.split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+      const arg = (parts[1] || "").toLowerCase();
+
+      if (cmd === "clear") {
+        outputEl.innerHTML = "";
+        return;
+      }
+
+      if (cmd === "theme") {
+        const valid = ["matrix", "cyber", "dracula", "amber"];
+        if (valid.includes(arg)) {
+          setTheme(arg);
+          appendBlock(trimmed, `<span class="accent-text">Tema "${escapeHtml(arg)}" olarak güncellendi.</span>`);
+        } else {
+          appendBlock(trimmed, `<span class="muted-text">Kullanım: <code>theme matrix</code> | <code>cyber</code> | <code>dracula</code> | <code>amber</code></span>`);
+        }
+        return;
+      }
+
+      const handlers = {
+        neofetch: renderNeofetch,
+        whoami: renderWhoami,
+        skills: renderSkills,
+        projects: renderProjects,
+        contact: renderContact,
+        photo: renderPhoto,
+        help: renderHelp
+      };
+
+      if (cmd === "matrix" || cmd === "hack") {
+        appendBlock(trimmed, `<span class="accent-text">Matrix veri akışı başlatılıyor...</span>`);
+        triggerMatrixRain();
+      } else if (cmd === "sudo") {
+        const shellEl = document.getElementById("terminal-shell");
+        shellEl.classList.remove("glitch-shake");
+        void shellEl.offsetWidth;
+        shellEl.classList.add("glitch-shake");
+        appendBlock(trimmed, `<span class="text-rose-400">sudo: bu işlem için kahve yetkisi gerekiyor ☕</span>`);
+      } else if (cmd === "coffee" || cmd === "kahve") {
+        appendBlock(trimmed, `<pre class="accent-text text-xs leading-tight">  ( (\n   ) )\n........\n|      |]\n\\      /\n \`----'
+</pre><div class="muted-text text-xs mt-1">Taze demlenmiş kodlama yakıtı hazır!</div>`);
+      } else if (handlers[cmd]) {
+        appendBlock(trimmed, handlers[cmd]());
+      } else {
+        appendBlock(
+          trimmed,
+          `<span class="text-rose-400">Komut bulunamadı: ${escapeHtml(cmd)}</span>. Yardım için <button type="button" data-cmd="help" class="accent-text underline cursor-pointer">help</button> yazabilirsiniz.`
+        );
+      }
+    }
+
+    // Event Listeners
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runCommand(inputEl.value);
+      inputEl.value = "";
+    });
+
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (historyIndex < commandHistory.length - 1) {
+          historyIndex++;
+          inputEl.value = commandHistory[historyIndex];
+        }
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (historyIndex > 0) {
+          historyIndex--;
+          inputEl.value = commandHistory[historyIndex];
+        } else {
+          historyIndex = -1;
+          inputEl.value = "";
+        }
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        const val = inputEl.value.trim().toLowerCase();
+        if (!val) return;
+        const match = AVAILABLE_COMMANDS.find((c) => c.startsWith(val));
+        if (match) inputEl.value = match;
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      const cmdBtn = e.target.closest("[data-cmd]");
+      if (cmdBtn) {
+        runCommand(cmdBtn.dataset.cmd);
+        inputEl.focus();
+        return;
+      }
+      const themeBtn = e.target.closest("[data-set-theme]");
+      if (themeBtn) {
+        setTheme(themeBtn.dataset.setTheme);
+        return;
+      }
+      if (e.target.closest("[data-copy-email]")) {
+        copyText(profile.email);
+        return;
+      }
+      if (e.target.closest("[data-mystery-photo]")) {
+        appendBlock("cat ~/.mystery_photo.jpg", renderMysteryPhoto());
+        return;
+      }
+      if (e.target.closest("[data-easter-ascii]")) {
+        triggerMatrixRain();
+        appendBlock("sys --matrix", `<span class="accent-text">Gizli protokol aktif: Matrix akışı tetiklendi!</span>`);
+        return;
+      }
+      const statusBtn = e.target.closest("[data-easter-status]");
+      if (statusBtn) {
+        const statuses = ["Tatlı yapmaya hazır", "Kahve molasında ☕", "Derin odak modunda 💻", "Piksel hizalıyor ✨"];
+        const currentIdx = statuses.indexOf(profile.status);
+        profile.status = statuses[(currentIdx + 1) % statuses.length];
+        saveProfile(profile);
+        statusBtn.querySelector("span:last-child").textContent = profile.status;
+        showToast("Durum güncellendi: " + profile.status);
+        return;
+      }
+      const colorBtn = e.target.closest("[data-easter-color]");
+      if (colorBtn) {
+        const hex = colorBtn.dataset.easterColor;
+        document.documentElement.style.setProperty("--accent", hex);
+        showToast("Gizli vurgu rengi uygulandı: " + hex);
+      }
+    });
+
+    // Easter egg controls: window dots, title path, bottom hint, matrix rain
+    let matrixAnimId = null;
+    let matrixTimeoutId = null;
+    function triggerMatrixRain() {
+      const canvas = document.getElementById("matrix-canvas");
+      const shell = document.getElementById("terminal-shell");
+      if (!canvas || !shell) return;
+      if (matrixAnimId) cancelAnimationFrame(matrixAnimId);
+      if (matrixTimeoutId) clearTimeout(matrixTimeoutId);
+
+      canvas.width = shell.clientWidth;
+      canvas.height = shell.clientHeight;
+      canvas.classList.remove("hidden");
+
+      const ctx = canvas.getContext("2d");
+      const cols = Math.floor(canvas.width / 16);
+      const drops = Array(cols).fill(1);
+      const chars = "01アイウエオカキクケコ<>/\\{}[]$#";
+
+      function draw() {
+        ctx.fillStyle = "rgba(7, 11, 18, 0.14)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#22c55e";
+        ctx.font = "14px monospace";
+        for (let i = 0; i < drops.length; i++) {
+          const text = chars[Math.floor(Math.random() * chars.length)];
+          ctx.fillText(text, i * 16, drops[i] * 16);
+          if (drops[i] * 16 > canvas.height && Math.random() > 0.96) {
+            drops[i] = 0;
+          }
+          drops[i]++;
+        }
+        matrixAnimId = requestAnimationFrame(draw);
+      }
+      draw();
+
+      matrixTimeoutId = setTimeout(() => {
+        cancelAnimationFrame(matrixAnimId);
+        matrixAnimId = null;
+        canvas.classList.add("hidden");
+      }, 2400);
+    }
+
+    document.getElementById("dot-close").addEventListener("click", () => {
+      const shellEl = document.getElementById("terminal-shell");
+      shellEl.classList.remove("glitch-shake");
+      void shellEl.offsetWidth;
+      shellEl.classList.add("glitch-shake");
+      appendBlock("exit", `<span class="text-rose-400">Hata: Bu kart kapatılamaz — önce kahve ısmarlamanız lazım :)</span>`);
+    });
+
+    let isMinimized = false;
+    document.getElementById("dot-min").addEventListener("click", () => {
+      isMinimized = !isMinimized;
+      document.getElementById("quick-nav").classList.toggle("hidden", isMinimized);
+      outputEl.classList.toggle("hidden", isMinimized);
+      formEl.classList.toggle("hidden", isMinimized);
+      showToast(isMinimized ? "Terminal simge durumuna küçültüldü" : "Terminal geri açıldı");
+    });
+
+    let isExpanded = false;
+    document.getElementById("dot-max").addEventListener("click", () => {
+      isExpanded = !isExpanded;
+      const mainEl = document.getElementById("main-container");
+      mainEl.classList.toggle("max-w-4xl", !isExpanded);
+      mainEl.classList.toggle("max-w-6xl", isExpanded);
+      showToast(isExpanded ? "Geniş ekran modu aktif" : "Standart boyut");
+    });
+
+    let secretPeekCount = 0;
+    document.getElementById("window-title").addEventListener("click", () => {
+      const quotes = [
+        "~/profil/.gizli_not: 'İlk seferde çalışan kod şüphelidir.'",
+        "~/profil/.yapilacaklar: '1) Kahve iç  2) VS Code aç  3) Yayınla!'",
+        "~/profil/.sistem: 'Tüm sistemler %100 yaratıcılıkla çalışıyor.'"
+      ];
+      const msg = quotes[secretPeekCount % quotes.length];
+      secretPeekCount++;
+      appendBlock("ls -la ~/profil", `<span class="secondary-text">${escapeHtml(msg)}</span>`);
+    });
+
+    const devTips = [
+      "Gizli İpucu: Kırmızı, sarı ve yeşil pencere noktalarına tıklamayı denedin mi?",
+      "Gizli İpucu: neofetch içindeki DEV CARD kutusuna tıklarsan Matrix başlar!",
+      "Gizli İpucu: Komut satırına 'sudo', 'kahve' veya 'matrix' yazmayı dene!",
+      "Gizli İpucu: Renk paleti kutucuklarına veya Durum yazısına tıklayarak kartı kişiselleştir."
+    ];
+    let tipIdx = 0;
+
+    document.getElementById("bottom-hint").addEventListener("click", () => {
+      showToast(devTips[tipIdx % devTips.length]);
+      tipIdx++;
+    });
+
+    // Initial boot
+    setTheme("matrix");
+    updatePromptLabels();
+    appendBlock(
+      null,
+      `<div class="muted-text">Terminal Kişisel Kart başlatıldı. Keşfetmek için yukarıdaki butonlara tıklayın veya <span class="accent-text">help</span> yazın.<span class="cursor-blink ml-1"></span></div>`
+    );
+    appendBlock("neofetch", renderNeofetch());
+  </script>
+</body>
+</html>
